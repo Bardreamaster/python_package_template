@@ -4,6 +4,7 @@ The script builds the English and the Chinese source tree with Sphinx and
 writes the files of the site root:
 
     docs/build/html/index.html       redirect to the English documentation
+    docs/build/html/404.html         "page not found" page in both languages
     docs/build/html/llms.txt         page index for agents (English)
     docs/build/html/llms-full.txt    all English pages in one file
     docs/build/html/en/              English documentation
@@ -12,7 +13,9 @@ writes the files of the site root:
 
 Run it from the repository root: `uv run python docs/build_docs.py`.
 Set the environment variable `DOCS_BASE_URL` to the public address of the
-site to get absolute links in `llms.txt`.
+site to get absolute links in `llms.txt`. The share cards and the 404 pages
+always need an address. Without the variable, they use the `Documentation` URL
+in `pyproject.toml`.
 """
 
 from __future__ import annotations
@@ -23,9 +26,13 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
+from html import escape
 from pathlib import Path
+from urllib.parse import urlsplit
 
 DOCS_DIR = Path(__file__).resolve().parent
+PYPROJECT_FILE = DOCS_DIR.parent / "pyproject.toml"
 OUTPUT_DIR = DOCS_DIR / "build" / "html"
 DOCTREE_DIR = DOCS_DIR / "build" / "doctrees"
 
@@ -48,6 +55,7 @@ REDIRECT_PAGE = """\
     <meta http-equiv="refresh" content="0; url={language}/">
     <link rel="canonical" href="{language}/">
     <title>Redirecting</title>
+{metadata}
   </head>
   <body>
     <p><a href="{language}/">Open the documentation.</a></p>
@@ -55,8 +63,21 @@ REDIRECT_PAGE = """\
 </html>
 """
 
+NOT_FOUND_TEMPLATE = DOCS_DIR / "_templates" / "root_404.html"
 
-def build_language(language: str, sphinx_options: list[str]) -> None:
+SHARE_TAG_RE = re.compile(
+    r'<meta (property|name)="((?:og|twitter):[^"]+)" content="([^"]*)" />\n?'
+)
+HTML_TITLE_RE = re.compile(r"<title>(.*?)</title>", re.DOTALL)
+
+
+def documentation_url() -> str:
+    """Return the `Documentation` URL from `pyproject.toml`."""
+    project = tomllib.loads(PYPROJECT_FILE.read_text(encoding="utf-8"))["project"]
+    return project["urls"]["Documentation"].rstrip("/")
+
+
+def build_language(language: str, site_url: str, sphinx_options: list[str]) -> None:
     """Build the source tree of one language with Sphinx."""
     command = [sys.executable, "-m", "sphinx", "-b", "html", "-c", str(DOCS_DIR)]
     command += ["-d", str(DOCTREE_DIR / language)]
@@ -64,7 +85,45 @@ def build_language(language: str, sphinx_options: list[str]) -> None:
         command += ["-t", language]
     command += sphinx_options
     command += [str(DOCS_DIR / language), str(OUTPUT_DIR / language)]
-    subprocess.run(command, check=True)
+    subprocess.run(command, check=True, env={**os.environ, "DOCS_BASE_URL": site_url})
+
+
+def share_tags(file: Path) -> dict[str, str]:
+    """Return the share card tags of a built HTML page, without the empty tags."""
+    tags = SHARE_TAG_RE.finditer(file.read_text(encoding="utf-8"))
+    return {tag[2]: tag[0].strip() for tag in tags if tag[3].strip()}
+
+
+def add_default_share_tags(language: str, site_url: str) -> None:
+    """Fill the missing share card tags of each page from the home page.
+
+    The sphinxext-opengraph extension adds no tags to pages without a source
+    file, such as the search page. It adds no description to a page that has
+    only admonitions, tables or code.
+    """
+    root = OUTPUT_DIR / language
+    home_tags = share_tags(root / "index.html")
+    for file in root.rglob("*.html"):
+        tags = share_tags(file)
+        if file.name == "404.html" or home_tags.keys() <= tags.keys():
+            continue
+        text = file.read_text(encoding="utf-8")
+        title_match = HTML_TITLE_RE.search(text)
+        title = title_match[1].strip() if title_match else language
+        url = escape(f"{site_url}/{file.relative_to(OUTPUT_DIR).as_posix()}")
+        defaults = home_tags | {
+            "og:title": f'<meta property="og:title" content="{title}" />',
+            "og:url": f'<meta property="og:url" content="{url}" />',
+        }
+        if "og:image" in tags:
+            # The page has its own card. Do not describe the card of the home page.
+            defaults["og:image:alt"] = (
+                f'<meta property="og:image:alt" content="{title}" />'
+            )
+        block = "\n".join((defaults | tags).values())
+        text = SHARE_TAG_RE.sub("", text)
+        text = text.replace("</head>", f"{block}\n</head>", 1)
+        file.write_text(text, encoding="utf-8")
 
 
 def list_pages(language: str) -> list[Path]:
@@ -156,13 +215,25 @@ def main() -> None:
     arguments = parser.parse_args()
     sphinx_options = ["-W", "--keep-going"] if arguments.strict else []
     base_url = os.environ.get("DOCS_BASE_URL", "").rstrip("/")
+    site_url = base_url or documentation_url()
 
     shutil.rmtree(OUTPUT_DIR, ignore_errors=True)
     for language in LANGUAGES:
-        build_language(language, sphinx_options)
+        build_language(language, site_url, sphinx_options)
+        add_default_share_tags(language, site_url)
 
-    redirect = REDIRECT_PAGE.format(language=DEFAULT_LANGUAGE)
+    # A link to the site root shows the card of the default home page.
+    home_tags = share_tags(OUTPUT_DIR / DEFAULT_LANGUAGE / "index.html")
+    redirect = REDIRECT_PAGE.format(
+        language=DEFAULT_LANGUAGE,
+        metadata="\n".join(f"    {t}" for t in home_tags.values()),
+    )
     (OUTPUT_DIR / "index.html").write_text(redirect, encoding="utf-8")
+
+    site_path = urlsplit(site_url).path + "/"
+    not_found = NOT_FOUND_TEMPLATE.read_text(encoding="utf-8")
+    not_found = not_found.replace("{{ site_path }}", site_path)
+    (OUTPUT_DIR / "404.html").write_text(not_found, encoding="utf-8")
 
     for language in LANGUAGES:
         is_default = language == DEFAULT_LANGUAGE
