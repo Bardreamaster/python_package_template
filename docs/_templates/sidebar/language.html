@@ -1,4 +1,5 @@
-{# Link to the same page in the other language. The two source trees have the same structure. #}
+{# Link to the same page in the other language. The two source trees have the same structure.
+   The 404 page can appear at any address, so it links to the home page from the site root. #}
 <div class="sidebar-language" style="padding: 0 var(--sidebar-item-spacing-horizontal); font-size: var(--sidebar-item-font-size);">
-  <a href="{{ content_root }}../{{ other_language }}/{{ pagename }}.html" hreflang="{{ other_language }}">{{ other_language_name }}</a>
+  <a href="{% if pagename == "404" %}{{ site_path }}{{ other_language }}/index.html{% else %}{{ content_root }}../{{ other_language }}/{{ pagename }}.html{% endif %}" hreflang="{{ other_language }}">{{ other_language_name }}</a>
 </div>

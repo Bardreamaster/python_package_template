@@ -4,6 +4,8 @@
 	"name": "python-package-template-docs",
 	"compatibility_date": "2026-11-26",
 	"assets": {
-		"directory": "./build/html"
+		"directory": "./build/html",
+		// Return the nearest 404.html with the status 404.
+		"not_found_handling": "404-page"
 	}
 }

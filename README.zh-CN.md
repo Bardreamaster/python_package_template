@@ -48,7 +48,7 @@ Workflow 都在 `.github/workflows` 下，触发条件已经打开。
 | `tests.yml` | 推送到 `main`、pull request | lint、测试、构建文档 | 不需要。想用 Codecov 就添加 secret `CODECOV_TOKEN`；没有它时上传步骤不会运行。 |
 | `pypi.yml` | 推送到 `main`、pull request、`v*.*.*` tag | 构建软件包；推送版本 tag 时发布到 PyPI | 新建名为 `pypi` 的 [environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)，并配置 [Trusted Publishing](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/#configuring-trusted-publishing)。 |
 | `gh-pages.yml` | 推送到 `main` | 把文档部署到 GitHub Pages | 把仓库变量 `DOCS_DEPLOY_TARGET` 设为 `github-pages`；在 **Settings > Pages** 里把 **Source** 设为 **GitHub Actions**。 |
-| `cloudflare.yml` | 推送到 `main` | 把文档部署到 Cloudflare | 把仓库变量 `DOCS_DEPLOY_TARGET` 设为 `cloudflare`；添加 secret `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`；在 `docs/wrangler.jsonc` 里填好 Worker 的名字。 |
+| `cloudflare.yml` | 推送到 `main` | 把文档部署到 Cloudflare | 把仓库变量 `DOCS_DEPLOY_TARGET` 设为 `cloudflare`；添加 secret `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`；把变量 `DOCS_BASE_URL` 设为站点地址；在 `docs/wrangler.jsonc` 里填好 Worker 的名字。 |
 | `template-selftest.yml` | 推送到 `main`、pull request | 在模板仓库里测试 `init_package.sh` | 不需要。`init_package.sh` 会删掉这个 workflow。 |
 
 两个部署 workflow 只用一个，另一个删掉。
@@ -64,7 +64,7 @@ python_package_template/
 │   ├── en/                 # 英文文档：user/、developer/、agents/
 │   ├── zh/                 # 中文文档，结构与英文相同
 │   ├── conf.py             # 两种语言共用的 Sphinx 配置
-│   └── build_docs.py       # 构建站点、llms.txt 和 llms-full.txt
+│   └── build_docs.py       # 构建站点、分享卡片、404 页和 llms.txt
 ├── src/
 │   └── python_package_template/  # 包的源码
 ├── tests/                  # 测试

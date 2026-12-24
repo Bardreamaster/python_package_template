@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--
+  The "page not found" page of the site root, in both languages.
+  build_docs.py replaces "site_path" and copies the page to the site root.
+  GitHub Pages shows this page for each unknown address. Cloudflare shows it
+  only outside en/ and zh/. Those directories have their own page: see conf.py.
+  The page can appear at any address, so its links start at the site root.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Page not found · 找不到页面</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        font-family: system-ui, sans-serif;
+        line-height: 1.6;
+        max-width: 36rem;
+        margin: 15vh auto;
+        padding: 0 1.5rem;
+      }
+      section + section { margin-top: 3rem; }
+    </style>
+  </head>
+  <body>
+    <section>
+      <h1>Page not found</h1>
+      <p>There is no page at this address. The page can have a new address, or it was removed.</p>
+      <p><a href="{{ site_path }}en/index.html">Go to the home page</a> or <a href="{{ site_path }}en/search.html">search the documentation</a>.</p>
+    </section>
+    <section lang="zh-CN">
+      <h1>找不到页面</h1>
+      <p>这个地址没有对应的页面，它可能已经移动或删除。</p>
+      <p><a href="{{ site_path }}zh/index.html">回到首页</a>，或者<a href="{{ site_path }}zh/search.html">搜索文档</a>。</p>
+    </section>
+  </body>
+</html>

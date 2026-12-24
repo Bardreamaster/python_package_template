@@ -7,6 +7,7 @@
 | user guide | 使用指南 | 写给使用者的那部分文档。 |
 | developer guide | 开发指南 | 写给开发者的那部分文档。 |
 | agent guide | Agent 指南 | 写给 AI agent 的那部分文档。 |
+| share card | 分享卡片 | 分享页面链接时，应用里显示的预览。 |
 
 :::{admonition} 模板占位
 补上你的项目里的术语。
